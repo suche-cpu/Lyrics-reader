@@ -695,10 +695,10 @@
     <script>
       // ---------------------------------------------------------------------
       // STORAGE
-      // localStorage does NOT work inside Claude.ai artifacts (data silently
-      // fails to persist across reloads/sessions). This app uses the
-      // artifact persistent storage API (window.storage) instead, which is
-      // per-user (shared = false) and survives across sessions.
+      // Standalone build: uses the browser's localStorage. This persists
+      // per-browser/per-device (not synced across devices or browsers).
+      // Note: localStorage does NOT work inside Claude.ai artifacts — if you
+      // ever move this back into an artifact, swap this for window.storage.
       // ---------------------------------------------------------------------
       const STORAGE_KEY = "presenter-data"; // combined key: { songs, fontSize }
 
@@ -764,11 +764,17 @@
       async function loadSavedData() {
         console.log("[storage] loadSavedData() called, key =", STORAGE_KEY);
         try {
-          const result = await window.storage.get(STORAGE_KEY, false);
-          console.log("[storage] raw get() result:", result);
+          if (typeof localStorage === "undefined") {
+            throw new Error(
+              "localStorage is not available in this environment",
+            );
+          }
 
-          if (result && result.value) {
-            const parsed = JSON.parse(result.value);
+          const raw = localStorage.getItem(STORAGE_KEY);
+          console.log("[storage] raw localStorage value:", raw);
+
+          if (raw) {
+            const parsed = JSON.parse(raw);
             songs = Array.isArray(parsed.songs) ? parsed.songs : defaultSongs;
             if (typeof parsed.fontSize === "number") {
               currentFontSize = parsed.fontSize;
@@ -793,12 +799,7 @@
           fontSizeDisplay.innerText = `${currentFontSize}rem`;
           storageReady = true;
         } catch (e) {
-          // window.storage.get throws on missing key in some environments -
-          // treat that the same as "no data yet" rather than a hard failure.
-          console.warn(
-            "[storage] get() threw (likely no existing key yet):",
-            e,
-          );
+          console.warn("[storage] load failed, falling back to defaults:", e);
           songs = defaultSongs;
           storageReady = true;
         }
@@ -813,21 +814,33 @@
         );
         setSaveIndicator("saving", "Saving…");
         try {
-          const payload = JSON.stringify({ songs, fontSize: currentFontSize });
-          const result = await window.storage.set(STORAGE_KEY, payload, false);
-          console.log("[storage] set() result:", result);
+          if (typeof localStorage === "undefined") {
+            throw new Error(
+              "localStorage is not available in this environment",
+            );
+          }
 
-          if (!result) {
+          const payload = JSON.stringify({ songs, fontSize: currentFontSize });
+          localStorage.setItem(STORAGE_KEY, payload);
+
+          // Verify the write actually landed (private-browsing / quota issues
+          // can silently no-op in some browsers).
+          const verify = localStorage.getItem(STORAGE_KEY);
+          if (verify !== payload) {
             console.error(
-              "[storage] set() returned falsy — save may have failed",
+              "[storage] Verification failed — read-back does not match what was written",
             );
             setSaveIndicator("error", "Save failed");
             return;
           }
 
+          console.log(
+            "[storage] Save verified OK, bytes written:",
+            payload.length,
+          );
           setSaveIndicator("saved", "Saved");
         } catch (e) {
-          console.error("[storage] set() threw an error:", e);
+          console.error("[storage] localStorage write threw an error:", e);
           setSaveIndicator("error", "Save failed");
         }
       }
