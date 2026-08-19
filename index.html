@@ -506,6 +506,13 @@
         Builder
       </div>
       <div style="display: flex; align-items: center; gap: 20px">
+        <button
+          class="btn btn-secondary"
+          id="manualSaveBtn"
+          onclick="manualSave()"
+        >
+          <i class="fa-solid fa-floppy-disk"></i> Save
+        </button>
         <div class="save-indicator" id="saveIndicator">
           <span class="dot"></span><span id="saveIndicatorText">Idle</span>
         </div>
@@ -825,6 +832,21 @@
         }
       }
 
+      // Manual "Save" button handler — explicit save on demand, in addition
+      // to the automatic saves that already fire on every edit.
+      async function manualSave() {
+        console.log("[storage] Manual save triggered by user");
+        const btn = document.getElementById("manualSaveBtn");
+        btn.disabled = true;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+        await saveData();
+
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+      }
+
       // -------------------- Initialize App --------------------
       async function init() {
         console.log("[init] Starting app initialization…");
@@ -867,7 +889,10 @@
           return;
         }
 
-        if (e.code === "Space") {
+        if ((e.ctrlKey || e.metaKey) && e.code === "KeyS") {
+          e.preventDefault();
+          manualSave();
+        } else if (e.code === "Space") {
           e.preventDefault();
           togglePlay();
         } else if (e.code === "ArrowDown") {
