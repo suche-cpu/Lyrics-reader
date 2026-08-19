@@ -1,685 +1,902 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="si">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lyrics & Text Sequence Presenter</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
     <style>
-        :root {
-            --bg-dark: #0b0f19;
-            --card-bg: #151c2c;
-            --card-border: #222e45;
-            --accent: #38bdf8;
-            --accent-hover: #0284c7;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --danger: #ef4444;
-            --success: #10b981;
-        }
+      :root {
+        --bg-dark: #0b0f19;
+        --card-bg: #151c2c;
+        --card-border: #222e45;
+        --accent: #38bdf8;
+        --accent-hover: #0284c7;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --danger: #ef4444;
+        --success: #10b981;
+      }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
 
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
+      body {
+        background-color: var(--bg-dark);
+        color: var(--text-main);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
 
-        header {
-            background-color: var(--card-bg);
-            border-bottom: 1px solid var(--card-border);
-            padding: 0.8rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+      header {
+        background-color: var(--card-bg);
+        border-bottom: 1px solid var(--card-border);
+        padding: 0.8rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
 
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: var(--accent);
-        }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
 
-        .shortcuts-hint {
-            display: flex;
-            gap: 12px;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
+      .shortcuts-hint {
+        display: flex;
+        gap: 12px;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
 
-        .kbd {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid var(--card-border);
-            border-radius: 4px;
-            padding: 2px 6px;
-            color: var(--accent);
-            font-family: monospace;
-            font-size: 0.75rem;
-        }
+      .kbd {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--card-border);
+        border-radius: 4px;
+        padding: 2px 6px;
+        color: var(--accent);
+        font-family: monospace;
+        font-size: 0.75rem;
+      }
 
+      .save-indicator {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .save-indicator .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition: background 0.2s ease;
+      }
+
+      .save-indicator.saving .dot {
+        background: var(--accent);
+      }
+
+      .save-indicator.saved .dot {
+        background: var(--success);
+      }
+
+      .save-indicator.error .dot {
+        background: var(--danger);
+      }
+
+      .app-container {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        flex: 1;
+        height: calc(100vh - 60px);
+      }
+
+      /* Sidebar Styles */
+      .sidebar {
+        background-color: var(--card-bg);
+        border-right: 1px solid var(--card-border);
+        display: flex;
+        flex-direction: column;
+        padding: 1.25rem;
+        gap: 1.25rem;
+        overflow-y: auto;
+      }
+
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .section-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+      }
+
+      .btn {
+        background: var(--accent);
+        color: #0b0f19;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+        font-size: 0.85rem;
+      }
+
+      .btn:hover {
+        background: var(--accent-hover);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-secondary {
+        background: transparent;
+        color: var(--text-main);
+        border: 1px solid var(--card-border);
+      }
+
+      .btn-secondary:hover {
+        background: var(--card-border);
+      }
+
+      .btn-danger {
+        background: rgba(239, 68, 68, 0.1);
+        color: var(--danger);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+      }
+
+      .btn-danger:hover {
+        background: var(--danger);
+        color: white;
+      }
+
+      .btn-popout {
+        background: rgba(56, 189, 248, 0.15);
+        color: var(--accent);
+        border: 1px solid var(--accent);
+      }
+
+      .btn-popout:hover {
+        background: var(--accent);
+        color: #0b0f19;
+      }
+
+      .song-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .song-item {
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid transparent;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.2s ease;
+      }
+
+      .song-item:hover {
+        border-color: var(--card-border);
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .song-item.active {
+        background: rgba(56, 189, 248, 0.12);
+        border-color: var(--accent);
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .song-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .reorder-btns {
+        display: flex;
+        gap: 4px;
+      }
+
+      .reorder-btn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--card-border);
+        color: var(--text-muted);
+        width: 26px;
+        height: 26px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 0.75rem;
+        transition: all 0.2s;
+      }
+
+      .reorder-btn:hover {
+        background: var(--accent);
+        color: #0b0f19;
+        border-color: var(--accent);
+      }
+
+      /* Workspace Styles */
+      .workspace {
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        padding: 1.5rem;
+        gap: 1.5rem;
+      }
+
+      .editor-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+      }
+
+      .card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .form-group label {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        font-weight: 500;
+      }
+
+      .form-control {
+        background: var(--bg-dark);
+        border: 1px solid var(--card-border);
+        color: var(--text-main);
+        padding: 0.6rem 0.8rem;
+        border-radius: 6px;
+        outline: none;
+        font-size: 0.9rem;
+      }
+
+      .form-control:focus {
+        border-color: var(--accent);
+      }
+
+      /* Slide Items Setup */
+      .slides-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .slide-card {
+        background: var(--bg-dark);
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .slide-thumb {
+        width: 65px;
+        height: 65px;
+        border-radius: 6px;
+        background: #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        border: 1px dashed var(--card-border);
+        overflow: hidden;
+        font-size: 0.75rem;
+        padding: 4px;
+        text-align: center;
+        word-break: break-word;
+      }
+
+      .slide-details {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 110px;
+        gap: 10px;
+      }
+
+      /* Live Stage Player */
+      .player-stage {
+        background: #000;
+        border-radius: 12px;
+        height: 360px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+        border: 2px solid var(--card-border);
+        padding: 20px;
+      }
+
+      .stage-text {
+        color: #ffffff;
+        font-size: 1.8rem;
+        font-weight: 600;
+        text-align: center;
+        white-space: pre-wrap;
+        line-height: 1.5;
+        max-width: 90%;
+        z-index: 2;
+        transition: font-size 0.2s ease;
+      }
+
+      .stage-badge {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        background: rgba(15, 23, 42, 0.85);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--card-border);
+        color: var(--accent);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        z-index: 3;
+      }
+
+      .progress-bar-container {
+        width: 100%;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        z-index: 3;
+      }
+
+      .progress-bar {
+        height: 100%;
+        background: var(--accent);
+        width: 0%;
+        transition: width 0.1s linear;
+      }
+
+      .font-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-dark);
+        padding: 4px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--card-border);
+      }
+
+      .font-btn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--card-border);
+        color: var(--text-main);
+        width: 28px;
+        height: 28px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: all 0.2s;
+      }
+
+      .font-btn:hover {
+        background: var(--accent);
+        color: #0b0f19;
+        border-color: var(--accent);
+      }
+
+      .player-controls {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        padding: 5px;
+      }
+
+      .play-btn {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #0b0f19;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border: none;
+        font-size: 1.2rem;
+        transition: transform 0.2s;
+      }
+
+      .play-btn:hover {
+        transform: scale(1.05);
+        background: var(--accent-hover);
+      }
+
+      .empty-state {
+        text-align: center;
+        color: var(--text-muted);
+        padding: 2rem;
+      }
+
+      .loading-screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin: auto;
+        color: var(--text-muted);
+      }
+
+      @media (max-width: 1024px) {
         .app-container {
-            display: grid;
-            grid-template-columns: 340px 1fr;
-            flex: 1;
-            height: calc(100vh - 60px);
+          grid-template-columns: 1fr;
         }
-
-        /* Sidebar Styles */
         .sidebar {
-            background-color: var(--card-bg);
-            border-right: 1px solid var(--card-border);
-            display: flex;
-            flex-direction: column;
-            padding: 1.25rem;
-            gap: 1.25rem;
-            overflow-y: auto;
+          max-height: 300px;
         }
-
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .section-title {
-            font-size: 0.9rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--text-muted);
-        }
-
-        .btn {
-            background: var(--accent);
-            color: #0b0f19;
-            border: none;
-            padding: 0.5rem 1rem;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.2s ease;
-            font-size: 0.85rem;
-        }
-
-        .btn:hover {
-            background: var(--accent-hover);
-        }
-
-        .btn-secondary {
-            background: transparent;
-            color: var(--text-main);
-            border: 1px solid var(--card-border);
-        }
-
-        .btn-secondary:hover {
-            background: var(--card-border);
-        }
-
-        .btn-danger {
-            background: rgba(239, 68, 68, 0.1);
-            color: var(--danger);
-            border: 1px solid rgba(239, 68, 68, 0.2);
-        }
-
-        .btn-danger:hover {
-            background: var(--danger);
-            color: white;
-        }
-
-        .btn-popout {
-            background: rgba(56, 189, 248, 0.15);
-            color: var(--accent);
-            border: 1px solid var(--accent);
-        }
-
-        .btn-popout:hover {
-            background: var(--accent);
-            color: #0b0f19;
-        }
-
-        .song-list {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .song-item {
-            padding: 10px 12px;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid transparent;
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            transition: all 0.2s ease;
-        }
-
-        .song-item:hover {
-            border-color: var(--card-border);
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        .song-item.active {
-            background: rgba(56, 189, 248, 0.12);
-            border-color: var(--accent);
-            color: var(--accent);
-            font-weight: 600;
-        }
-
-        .song-info {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex: 1;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .reorder-btns {
-            display: flex;
-            gap: 4px;
-        }
-
-        .reorder-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--card-border);
-            color: var(--text-muted);
-            width: 26px;
-            height: 26px;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 0.75rem;
-            transition: all 0.2s;
-        }
-
-        .reorder-btn:hover {
-            background: var(--accent);
-            color: #0b0f19;
-            border-color: var(--accent);
-        }
-
-        /* Workspace Styles */
-        .workspace {
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-            padding: 1.5rem;
-            gap: 1.5rem;
-        }
-
         .editor-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1.5rem;
+          grid-template-columns: 1fr;
         }
-
-        .card {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 12px;
-            padding: 1.25rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .form-group label {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-
-        .form-control {
-            background: var(--bg-dark);
-            border: 1px solid var(--card-border);
-            color: var(--text-main);
-            padding: 0.6rem 0.8rem;
-            border-radius: 6px;
-            outline: none;
-            font-size: 0.9rem;
-        }
-
-        .form-control:focus {
-            border-color: var(--accent);
-        }
-
-        /* Slide Items Setup */
-        .slides-container {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .slide-card {
-            background: var(--bg-dark);
-            border: 1px solid var(--card-border);
-            border-radius: 8px;
-            padding: 12px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .slide-thumb {
-            width: 65px;
-            height: 65px;
-            border-radius: 6px;
-            background: #1e293b;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-muted);
-            border: 1px dashed var(--card-border);
-            overflow: hidden;
-            font-size: 0.75rem;
-            padding: 4px;
-            text-align: center;
-            word-break: break-word;
-        }
-
-        .slide-details {
-            flex: 1;
-            display: grid;
-            grid-template-columns: 1fr 110px;
-            gap: 10px;
-        }
-
-        /* Live Stage Player */
-        .player-stage {
-            background: #000;
-            border-radius: 12px;
-            height: 360px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            overflow: hidden;
-            border: 2px solid var(--card-border);
-            padding: 20px;
-        }
-
-        .stage-text {
-            color: #ffffff;
-            font-size: 1.8rem;
-            font-weight: 600;
-            text-align: center;
-            white-space: pre-wrap;
-            line-height: 1.5;
-            max-width: 90%;
-            z-index: 2;
-            transition: font-size 0.2s ease;
-        }
-
-        .stage-badge {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            background: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(8px);
-            border: 1px solid var(--card-border);
-            color: var(--accent);
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            z-index: 3;
-        }
-
-        .progress-bar-container {
-            width: 100%;
-            height: 6px;
-            background: rgba(255, 255, 255, 0.1);
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            z-index: 3;
-        }
-
-        .progress-bar {
-            height: 100%;
-            background: var(--accent);
-            width: 0%;
-            transition: width 0.1s linear;
-        }
-
-        .font-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: var(--bg-dark);
-            padding: 4px 8px;
-            border-radius: 8px;
-            border: 1px solid var(--card-border);
-        }
-
-        .font-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--card-border);
-            color: var(--text-main);
-            width: 28px;
-            height: 28px;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 0.85rem;
-            transition: all 0.2s;
-        }
-
-        .font-btn:hover {
-            background: var(--accent);
-            color: #0b0f19;
-            border-color: var(--accent);
-        }
-
-        .player-controls {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 15px;
-            padding: 5px;
-        }
-
-        .play-btn {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: var(--accent);
-            color: #0b0f19;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            border: none;
-            font-size: 1.2rem;
-            transition: transform 0.2s;
-        }
-
-        .play-btn:hover {
-            transform: scale(1.05);
-            background: var(--accent-hover);
-        }
-
-        .empty-state {
-            text-align: center;
-            color: var(--text-muted);
-            padding: 2rem;
-        }
-
-        @media (max-width: 1024px) {
-            .app-container {
-                grid-template-columns: 1fr;
-            }
-            .sidebar {
-                max-height: 300px;
-            }
-            .editor-grid {
-                grid-template-columns: 1fr;
-            }
-        }
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <i class="fa-solid fa-music"></i> Lyrics Visual Presenter & Sequence
+        Builder
+      </div>
+      <div style="display: flex; align-items: center; gap: 20px">
+        <div class="save-indicator" id="saveIndicator">
+          <span class="dot"></span><span id="saveIndicatorText">Idle</span>
+        </div>
+        <div class="shortcuts-hint">
+          <span
+            ><span class="kbd">↑</span> <span class="kbd">↓</span> Select
+            Song</span
+          >
+          <span><span class="kbd">Space</span> Play/Pause</span>
+        </div>
+      </div>
+    </header>
 
-<header>
-    <div class="logo">
-        <i class="fa-solid fa-music"></i> Lyrics Visual Presenter & Sequence Builder
-    </div>
-    <div class="shortcuts-hint">
-        <span><span class="kbd">↑</span> <span class="kbd">↓</span> Select Song</span>
-        <span><span class="kbd">Space</span> Play/Pause</span>
-    </div>
-</header>
-
-<div class="app-container">
-    <!-- Sidebar: Playlist -->
-    <div class="sidebar">
+    <div class="app-container">
+      <!-- Sidebar: Playlist -->
+      <div class="sidebar">
         <div class="section-header">
-            <span class="section-title">Playlist</span>
-            <button class="btn" onclick="addNewSong()"><i class="fa-solid fa-plus"></i> Add Song</button>
+          <span class="section-title">Playlist</span>
+          <button class="btn" id="addSongBtn" onclick="addNewSong()">
+            <i class="fa-solid fa-plus"></i> Add Song
+          </button>
         </div>
         <ul class="song-list" id="songList"></ul>
-    </div>
+      </div>
 
-    <!-- Main Content Workspace -->
-    <div class="workspace">
-        <div id="mainWorkspace" style="display: none; flex-direction: column; gap: 1.5rem;">
-            
-            <!-- Song Meta Header -->
-            <div class="card" style="flex-direction: row; justify-content: space-between; align-items: center;">
-                <div class="form-group" style="flex: 1; max-width: 300px;">
-                    <label>Song Title</label>
-                    <input type="text" id="songTitleInput" class="form-control" oninput="updateSongTitle(this.value)">
-                </div>
-                <button class="btn btn-danger" onclick="deleteCurrentSong()"><i class="fa-solid fa-trash"></i> Delete Song</button>
-            </div>
-
-            <div class="editor-grid">
-                <!-- Sequence Configurator -->
-                <div class="card">
-                    <div class="section-header">
-                        <span class="section-title">Sequence / Parts Config</span>
-                        <button class="btn btn-secondary" onclick="addSlide()"><i class="fa-solid fa-plus"></i> Add Part</button>
-                    </div>
-                    <div class="slides-container" id="slidesContainer"></div>
-                </div>
-
-                <!-- Live Stage Presenter -->
-                <div class="card">
-                    <div class="section-header">
-                        <span class="section-title">Live Control & View</span>
-                        <div style="display: flex; gap: 8px; align-items: center;">
-                            <div class="font-controls" title="Text Size Adjuster">
-                                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Text:</span>
-                                <button class="font-btn" onclick="adjustFontSize(-0.2)"><i class="fa-solid fa-minus"></i></button>
-                                <span id="fontSizeDisplay" style="font-size: 0.8rem; font-weight: 600; width: 38px; text-align: center; color: var(--accent);">1.8rem</span>
-                                <button class="font-btn" onclick="adjustFontSize(0.2)"><i class="fa-solid fa-plus"></i></button>
-                            </div>
-                            <button class="btn btn-popout" onclick="openExternalDisplay()">
-                                <i class="fa-solid fa-up-right-from-square"></i> Popout Presenter Window
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="player-stage" id="playerStage">
-                        <div class="stage-badge" id="stageBadge">Ready</div>
-                        <div id="stageText" class="stage-text" style="display: none;"></div>
-                        <div id="stagePlaceholder" class="empty-state">
-                            <i class="fa-solid fa-align-center" style="font-size: 2.5rem; margin-bottom: 10px;"></i>
-                            <p>Press Space or Play to start slideshow sequence</p>
-                        </div>
-                        <div class="progress-bar-container">
-                            <div class="progress-bar" id="progressBar"></div>
-                        </div>
-                    </div>
-
-                    <div class="player-controls">
-                        <button class="play-btn" id="playBtn" onclick="togglePlay()"><i class="fa-solid fa-play"></i></button>
-                        <button class="btn btn-secondary" onclick="resetPlayer()"><i class="fa-solid fa-rotate-right"></i> Reset</button>
-                    </div>
-                    
-                    <div style="font-size: 0.85rem; color: var(--text-muted); text-align: center;">
-                        Total Playing Time: <span id="totalDuration" style="color: var(--accent); font-weight: 600;">0s</span>
-                    </div>
-                </div>
-            </div>
-
+      <!-- Main Content Workspace -->
+      <div class="workspace">
+        <div id="loadingScreen" class="loading-screen">
+          <i
+            class="fa-solid fa-compact-disc fa-spin"
+            style="font-size: 2.5rem; color: var(--accent)"
+          ></i>
+          <p>Loading your songs...</p>
         </div>
 
-        <div id="emptyWorkspace" class="empty-state" style="margin: auto;">
-            <i class="fa-solid fa-compact-disc fa-spin-pulse" style="font-size: 3rem; margin-bottom: 1rem; color: var(--accent);"></i>
-            <h2>No Song Selected</h2>
-            <p style="margin-top: 5px;">Add a new song or select one from the playlist using Arrow keys.</p>
+        <div
+          id="mainWorkspace"
+          style="display: none; flex-direction: column; gap: 1.5rem"
+        >
+          <!-- Song Meta Header -->
+          <div
+            class="card"
+            style="
+              flex-direction: row;
+              justify-content: space-between;
+              align-items: center;
+            "
+          >
+            <div class="form-group" style="flex: 1; max-width: 300px">
+              <label>Song Title</label>
+              <input
+                type="text"
+                id="songTitleInput"
+                class="form-control"
+                oninput="updateSongTitle(this.value)"
+              />
+            </div>
+            <button class="btn btn-danger" onclick="deleteCurrentSong()">
+              <i class="fa-solid fa-trash"></i> Delete Song
+            </button>
+          </div>
+
+          <div class="editor-grid">
+            <!-- Sequence Configurator -->
+            <div class="card">
+              <div class="section-header">
+                <span class="section-title">Sequence / Parts Config</span>
+                <button class="btn btn-secondary" onclick="addSlide()">
+                  <i class="fa-solid fa-plus"></i> Add Part
+                </button>
+              </div>
+              <div class="slides-container" id="slidesContainer"></div>
+            </div>
+
+            <!-- Live Stage Presenter -->
+            <div class="card">
+              <div class="section-header">
+                <span class="section-title">Live Control & View</span>
+                <div style="display: flex; gap: 8px; align-items: center">
+                  <div class="font-controls" title="Text Size Adjuster">
+                    <span
+                      style="
+                        font-size: 0.75rem;
+                        color: var(--text-muted);
+                        font-weight: 600;
+                      "
+                      >Text:</span
+                    >
+                    <button class="font-btn" onclick="adjustFontSize(-0.2)">
+                      <i class="fa-solid fa-minus"></i>
+                    </button>
+                    <span
+                      id="fontSizeDisplay"
+                      style="
+                        font-size: 0.8rem;
+                        font-weight: 600;
+                        width: 38px;
+                        text-align: center;
+                        color: var(--accent);
+                      "
+                      >1.8rem</span
+                    >
+                    <button class="font-btn" onclick="adjustFontSize(0.2)">
+                      <i class="fa-solid fa-plus"></i>
+                    </button>
+                  </div>
+                  <button
+                    class="btn btn-popout"
+                    onclick="openExternalDisplay()"
+                  >
+                    <i class="fa-solid fa-up-right-from-square"></i> Popout
+                    Presenter Window
+                  </button>
+                </div>
+              </div>
+
+              <div class="player-stage" id="playerStage">
+                <div class="stage-badge" id="stageBadge">Ready</div>
+                <div
+                  id="stageText"
+                  class="stage-text"
+                  style="display: none"
+                ></div>
+                <div id="stagePlaceholder" class="empty-state">
+                  <i
+                    class="fa-solid fa-align-center"
+                    style="font-size: 2.5rem; margin-bottom: 10px"
+                  ></i>
+                  <p>Press Space or Play to start slideshow sequence</p>
+                </div>
+                <div class="progress-bar-container">
+                  <div class="progress-bar" id="progressBar"></div>
+                </div>
+              </div>
+
+              <div class="player-controls">
+                <button class="play-btn" id="playBtn" onclick="togglePlay()">
+                  <i class="fa-solid fa-play"></i>
+                </button>
+                <button class="btn btn-secondary" onclick="resetPlayer()">
+                  <i class="fa-solid fa-rotate-right"></i> Reset
+                </button>
+              </div>
+
+              <div
+                style="
+                  font-size: 0.85rem;
+                  color: var(--text-muted);
+                  text-align: center;
+                "
+              >
+                Total Playing Time:
+                <span
+                  id="totalDuration"
+                  style="color: var(--accent); font-weight: 600"
+                  >0s</span
+                >
+              </div>
+            </div>
+          </div>
         </div>
+
+        <div
+          id="emptyWorkspace"
+          class="empty-state"
+          style="margin: auto; display: none"
+        >
+          <i
+            class="fa-solid fa-compact-disc fa-spin-pulse"
+            style="font-size: 3rem; margin-bottom: 1rem; color: var(--accent)"
+          ></i>
+          <h2>No Song Selected</h2>
+          <p style="margin-top: 5px">
+            Add a new song or select one from the playlist using Arrow keys.
+          </p>
+        </div>
+      </div>
     </div>
-</div>
 
-<script>
-    // Storage Key Constants
-    const STORAGE_KEY_SONGS = 'lyrics_presenter_songs_v1';
-    const STORAGE_KEY_FONT = 'lyrics_presenter_font_v1';
+    <script>
+      // ---------------------------------------------------------------------
+      // STORAGE
+      // localStorage does NOT work inside Claude.ai artifacts (data silently
+      // fails to persist across reloads/sessions). This app uses the
+      // artifact persistent storage API (window.storage) instead, which is
+      // per-user (shared = false) and survives across sessions.
+      // ---------------------------------------------------------------------
+      const STORAGE_KEY = "presenter-data"; // combined key: { songs, fontSize }
 
-    // Default Sample Data
-    const defaultSongs = [
+      // Default Sample Data
+      const defaultSongs = [
         {
-            id: 1,
-            title: "Sample Song 01",
-            slides: [
-                {
-                    id: 101,
-                    type: "Chorus",
-                    duration: 5,
-                    textData: "මෙය පළමු ගීතයේ Chorus කොටසයි\nChorus Lyrics Text Here"
-                },
-                {
-                    id: 102,
-                    type: "Verse 1",
-                    duration: 8,
-                    textData: "මෙය පළමු ගීතයේ Verse 01 කොටසයි\nVerse Lyrics Text Here"
-                }
-            ]
-        }
-    ];
+          id: 1,
+          title: "Sample Song 01",
+          slides: [
+            {
+              id: 101,
+              type: "Chorus",
+              duration: 5,
+              textData: "මෙය පළමු ගීතයේ Chorus කොටසයි\nChorus Lyrics Text Here",
+            },
+            {
+              id: 102,
+              type: "Verse 1",
+              duration: 8,
+              textData:
+                "මෙය පළමු ගීතයේ Verse 01 කොටසයි\nVerse Lyrics Text Here",
+            },
+          ],
+        },
+      ];
 
-    let songs = [];
-    let currentSongId = null;
-    let isPlaying = false;
-    let currentSlideIndex = 0;
-    let timerInterval = null;
-    let slideProgressInterval = null;
-    let externalWindow = null;
-    let currentFontSize = 1.8;
+      let songs = [];
+      let currentSongId = null;
+      let isPlaying = false;
+      let currentSlideIndex = 0;
+      let timerInterval = null;
+      let slideProgressInterval = null;
+      let externalWindow = null;
+      let currentFontSize = 1.8;
+      let storageReady = false; // true once window.storage is confirmed reachable
 
-    // Element Selectors
-    const songListEl = document.getElementById('songList');
-    const mainWorkspace = document.getElementById('mainWorkspace');
-    const emptyWorkspace = document.getElementById('emptyWorkspace');
-    const songTitleInput = document.getElementById('songTitleInput');
-    const slidesContainer = document.getElementById('slidesContainer');
-    
-    // Player Selectors
-    const stageBadge = document.getElementById('stageBadge');
-    const stageText = document.getElementById('stageText');
-    const stagePlaceholder = document.getElementById('stagePlaceholder');
-    const playBtn = document.getElementById('playBtn');
-    const progressBar = document.getElementById('progressBar');
-    const totalDurationEl = document.getElementById('totalDuration');
-    const fontSizeDisplay = document.getElementById('fontSizeDisplay');
+      // Element Selectors
+      const songListEl = document.getElementById("songList");
+      const mainWorkspace = document.getElementById("mainWorkspace");
+      const emptyWorkspace = document.getElementById("emptyWorkspace");
+      const loadingScreen = document.getElementById("loadingScreen");
+      const songTitleInput = document.getElementById("songTitleInput");
+      const slidesContainer = document.getElementById("slidesContainer");
 
-    // Local Storage Helpers
-    function loadSavedData() {
+      // Player Selectors
+      const stageBadge = document.getElementById("stageBadge");
+      const stageText = document.getElementById("stageText");
+      const stagePlaceholder = document.getElementById("stagePlaceholder");
+      const playBtn = document.getElementById("playBtn");
+      const progressBar = document.getElementById("progressBar");
+      const totalDurationEl = document.getElementById("totalDuration");
+      const fontSizeDisplay = document.getElementById("fontSizeDisplay");
+      const saveIndicator = document.getElementById("saveIndicator");
+      const saveIndicatorText = document.getElementById("saveIndicatorText");
+
+      function setSaveIndicator(state, text) {
+        saveIndicator.className = `save-indicator ${state}`;
+        saveIndicatorText.innerText = text;
+      }
+
+      // -------------------- Storage Helpers (window.storage) --------------------
+
+      async function loadSavedData() {
+        console.log("[storage] loadSavedData() called, key =", STORAGE_KEY);
         try {
-            const savedSongs = localStorage.getItem(STORAGE_KEY_SONGS);
-            songs = savedSongs ? JSON.parse(savedSongs) : defaultSongs;
+          const result = await window.storage.get(STORAGE_KEY, false);
+          console.log("[storage] raw get() result:", result);
 
-            const savedFont = localStorage.getItem(STORAGE_KEY_FONT);
-            if (savedFont) {
-                currentFontSize = parseFloat(savedFont);
-                stageText.style.fontSize = `${currentFontSize}rem`;
-                fontSizeDisplay.innerText = `${currentFontSize}rem`;
+          if (result && result.value) {
+            const parsed = JSON.parse(result.value);
+            songs = Array.isArray(parsed.songs) ? parsed.songs : defaultSongs;
+            if (typeof parsed.fontSize === "number") {
+              currentFontSize = parsed.fontSize;
             }
-        } catch (e) {
-            console.error("Storage loading failed:", e);
+            console.log(
+              "[storage] Loaded songs from storage:",
+              songs.length,
+              "song(s)",
+            );
+            console.log(
+              "[storage] Loaded fontSize from storage:",
+              currentFontSize,
+            );
+          } else {
+            console.log(
+              "[storage] No existing data found — seeding with default songs",
+            );
             songs = defaultSongs;
-        }
-    }
+          }
 
-    function saveData() {
-        try {
-            localStorage.setItem(STORAGE_KEY_SONGS, JSON.stringify(songs));
-            localStorage.setItem(STORAGE_KEY_FONT, currentFontSize.toString());
+          stageText.style.fontSize = `${currentFontSize}rem`;
+          fontSizeDisplay.innerText = `${currentFontSize}rem`;
+          storageReady = true;
         } catch (e) {
-            console.error("Storage saving failed:", e);
+          // window.storage.get throws on missing key in some environments -
+          // treat that the same as "no data yet" rather than a hard failure.
+          console.warn(
+            "[storage] get() threw (likely no existing key yet):",
+            e,
+          );
+          songs = defaultSongs;
+          storageReady = true;
         }
-    }
+      }
 
-    // Initialize App
-    function init() {
-        loadSavedData();
+      async function saveData() {
+        console.log(
+          "[storage] saveData() called. songs:",
+          songs.length,
+          "fontSize:",
+          currentFontSize,
+        );
+        setSaveIndicator("saving", "Saving…");
+        try {
+          const payload = JSON.stringify({ songs, fontSize: currentFontSize });
+          const result = await window.storage.set(STORAGE_KEY, payload, false);
+          console.log("[storage] set() result:", result);
+
+          if (!result) {
+            console.error(
+              "[storage] set() returned falsy — save may have failed",
+            );
+            setSaveIndicator("error", "Save failed");
+            return;
+          }
+
+          setSaveIndicator("saved", "Saved");
+        } catch (e) {
+          console.error("[storage] set() threw an error:", e);
+          setSaveIndicator("error", "Save failed");
+        }
+      }
+
+      // -------------------- Initialize App --------------------
+      async function init() {
+        console.log("[init] Starting app initialization…");
+        loadingScreen.style.display = "flex";
+
+        await loadSavedData();
+
+        loadingScreen.style.display = "none";
         renderSongList();
+
         if (songs.length > 0) {
-            selectSong(songs[0].id);
+          selectSong(songs[0].id);
+        } else {
+          mainWorkspace.style.display = "none";
+          emptyWorkspace.style.display = "block";
         }
 
-        window.addEventListener('keydown', handleKeyboardShortcuts);
-    }
+        window.addEventListener("keydown", handleKeyboardShortcuts);
+        console.log(
+          "[init] App initialization complete. storageReady =",
+          storageReady,
+        );
+      }
 
-    // Font Size Adjuster Logic
-    function adjustFontSize(delta) {
+      // Font Size Adjuster Logic
+      function adjustFontSize(delta) {
         let newSize = parseFloat((currentFontSize + delta).toFixed(1));
         if (newSize >= 0.8 && newSize <= 5.0) {
-            currentFontSize = newSize;
-            stageText.style.fontSize = `${currentFontSize}rem`;
-            fontSizeDisplay.innerText = `${currentFontSize}rem`;
-            saveData();
-            syncExternalDisplayFont();
+          currentFontSize = newSize;
+          stageText.style.fontSize = `${currentFontSize}rem`;
+          fontSizeDisplay.innerText = `${currentFontSize}rem`;
+          saveData();
+          syncExternalDisplayFont();
         }
-    }
+      }
 
-    // Keyboard Navigation Logic (Up/Down Arrow & Space Bar)
-    function handleKeyboardShortcuts(e) {
-        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
-            return;
+      // Keyboard Navigation Logic (Up/Down Arrow & Space Bar)
+      function handleKeyboardShortcuts(e) {
+        if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+          return;
         }
 
-        if (e.code === 'Space') {
-            e.preventDefault();
-            togglePlay();
-        } else if (e.code === 'ArrowDown') {
-            e.preventDefault();
-            shiftSongSelection(1);
-        } else if (e.code === 'ArrowUp') {
-            e.preventDefault();
-            shiftSongSelection(-1);
+        if (e.code === "Space") {
+          e.preventDefault();
+          togglePlay();
+        } else if (e.code === "ArrowDown") {
+          e.preventDefault();
+          shiftSongSelection(1);
+        } else if (e.code === "ArrowUp") {
+          e.preventDefault();
+          shiftSongSelection(-1);
         }
-    }
+      }
 
-    function shiftSongSelection(direction) {
+      function shiftSongSelection(direction) {
         if (songs.length === 0) return;
-        const currentIndex = songs.findIndex(s => s.id === currentSongId);
+        const currentIndex = songs.findIndex((s) => s.id === currentSongId);
         let targetIndex = currentIndex + direction;
 
         if (targetIndex >= 0 && targetIndex < songs.length) {
-            selectSong(songs[targetIndex].id);
+          selectSong(songs[targetIndex].id);
         }
-    }
+      }
 
-    // Render Song List with Reorder Buttons
-    function renderSongList() {
-        songListEl.innerHTML = '';
+      // Render Song List with Reorder Buttons
+      function renderSongList() {
+        songListEl.innerHTML = "";
         songs.forEach((song, index) => {
-            const li = document.createElement('li');
-            li.className = `song-item ${song.id === currentSongId ? 'active' : ''}`;
-            
-            li.innerHTML = `
+          const li = document.createElement("li");
+          li.className = `song-item ${song.id === currentSongId ? "active" : ""}`;
+
+          li.innerHTML = `
                 <div class="song-info" onclick="selectSong(${song.id})">
                     <i class="fa-solid fa-music"></i>
                     <span title="${song.title}">${song.title}</span>
@@ -689,100 +906,101 @@
                     <button class="reorder-btn" title="Move Down" onclick="moveSong(${index}, 1, event)"><i class="fa-solid fa-chevron-down"></i></button>
                 </div>
             `;
-            songListEl.appendChild(li);
+          songListEl.appendChild(li);
         });
-    }
+      }
 
-    // Move Song Up/Down in Playlist Order
-    function moveSong(index, direction, event) {
+      // Move Song Up/Down in Playlist Order
+      function moveSong(index, direction, event) {
         if (event) event.stopPropagation();
-        
+
         const newIndex = index + direction;
         if (newIndex >= 0 && newIndex < songs.length) {
-            const temp = songs[index];
-            songs[index] = songs[newIndex];
-            songs[newIndex] = temp;
-            saveData();
-            renderSongList();
+          const temp = songs[index];
+          songs[index] = songs[newIndex];
+          songs[newIndex] = temp;
+          saveData();
+          renderSongList();
         }
-    }
+      }
 
-    // Select Song
-    function selectSong(id) {
+      // Select Song
+      function selectSong(id) {
         currentSongId = id;
         resetPlayer();
         renderSongList();
-        
+
         const song = getCurrentSong();
         if (song) {
-            emptyWorkspace.style.display = 'none';
-            mainWorkspace.style.display = 'flex';
-            songTitleInput.value = song.title;
-            renderSlides();
-            calculateTotalDuration();
+          emptyWorkspace.style.display = "none";
+          mainWorkspace.style.display = "flex";
+          songTitleInput.value = song.title;
+          renderSlides();
+          calculateTotalDuration();
         } else {
-            mainWorkspace.style.display = 'none';
-            emptyWorkspace.style.display = 'block';
+          mainWorkspace.style.display = "none";
+          emptyWorkspace.style.display = "block";
         }
-    }
+      }
 
-    function getCurrentSong() {
-        return songs.find(s => s.id === currentSongId);
-    }
+      function getCurrentSong() {
+        return songs.find((s) => s.id === currentSongId);
+      }
 
-    // Add New Song
-    function addNewSong() {
+      // Add New Song
+      function addNewSong() {
         const newId = Date.now();
         const newSong = {
-            id: newId,
-            title: `New Song (${songs.length + 1})`,
-            slides: []
+          id: newId,
+          title: `New Song (${songs.length + 1})`,
+          slides: [],
         };
         songs.push(newSong);
         saveData();
         selectSong(newId);
-    }
+      }
 
-    // Update Song Title
-    function updateSongTitle(val) {
+      // Update Song Title
+      function updateSongTitle(val) {
         const song = getCurrentSong();
         if (song) {
-            song.title = val;
-            saveData();
-            renderSongList();
+          song.title = val;
+          saveData();
+          renderSongList();
         }
-    }
+      }
 
-    // Delete Current Song
-    function deleteCurrentSong() {
-        songs = songs.filter(s => s.id !== currentSongId);
+      // Delete Current Song
+      function deleteCurrentSong() {
+        songs = songs.filter((s) => s.id !== currentSongId);
         saveData();
         currentSongId = songs.length > 0 ? songs[0].id : null;
         if (currentSongId) {
-            selectSong(currentSongId);
+          selectSong(currentSongId);
         } else {
-            renderSongList();
-            mainWorkspace.style.display = 'none';
-            emptyWorkspace.style.display = 'block';
+          renderSongList();
+          mainWorkspace.style.display = "none";
+          emptyWorkspace.style.display = "block";
         }
-    }
+      }
 
-    // Render Slide Sequence Items
-    function renderSlides() {
+      // Render Slide Sequence Items
+      function renderSlides() {
         const song = getCurrentSong();
-        slidesContainer.innerHTML = '';
+        slidesContainer.innerHTML = "";
 
         if (!song || song.slides.length === 0) {
-            slidesContainer.innerHTML = '<div class="empty-state">No sequence slides added yet. Click "Add Part" to start.</div>';
-            return;
+          slidesContainer.innerHTML =
+            '<div class="empty-state">No sequence slides added yet. Click "Add Part" to start.</div>';
+          return;
         }
 
         song.slides.forEach((slide, index) => {
-            const slideEl = document.createElement('div');
-            slideEl.className = 'slide-card';
-            slideEl.innerHTML = `
+          const slideEl = document.createElement("div");
+          slideEl.className = "slide-card";
+          slideEl.innerHTML = `
                 <div class="slide-thumb">
-                    ${slide.textData ? slide.textData.substring(0, 15) + '...' : 'Empty'}
+                    ${slide.textData ? slide.textData.substring(0, 15) + "..." : "Empty"}
                 </div>
                 <div class="slide-details">
                     <div class="form-group">
@@ -795,75 +1013,84 @@
                     </div>
                     <div class="form-group" style="grid-column: span 2;">
                         <label>Lyrics Text (Sinhala/English)</label>
-                        <textarea class="form-control" rows="2" style="resize: vertical;" placeholder="Type or paste lyrics here..." oninput="updateSlide(${index}, 'textData', this.value)">${slide.textData || ''}</textarea>
+                        <textarea class="form-control" rows="2" style="resize: vertical;" placeholder="Type or paste lyrics here..." oninput="updateSlide(${index}, 'textData', this.value)">${slide.textData || ""}</textarea>
                     </div>
                 </div>
                 <button class="btn btn-danger" style="padding: 0.4rem 0.6rem;" onclick="removeSlide(${index})"><i class="fa-solid fa-xmark"></i></button>
             `;
-            slidesContainer.appendChild(slideEl);
+          slidesContainer.appendChild(slideEl);
         });
-    }
+      }
 
-    // Add Slide Part
-    function addSlide() {
+      // Add Slide Part
+      function addSlide() {
         const song = getCurrentSong();
         if (song) {
-            song.slides.push({
-                id: Date.now(),
-                type: song.slides.length % 2 === 0 ? 'Chorus' : 'Verse',
-                duration: 5,
-                textData: ''
-            });
-            saveData();
-            renderSlides();
-            calculateTotalDuration();
+          song.slides.push({
+            id: Date.now(),
+            type: song.slides.length % 2 === 0 ? "Chorus" : "Verse",
+            duration: 5,
+            textData: "",
+          });
+          saveData();
+          renderSlides();
+          calculateTotalDuration();
         }
-    }
+      }
 
-    // Update Slide Property
-    function updateSlide(index, key, value) {
+      // Update Slide Property
+      function updateSlide(index, key, value) {
         const song = getCurrentSong();
         if (song && song.slides[index]) {
-            song.slides[index][key] = value;
-            saveData();
-            calculateTotalDuration();
-            // Thumb re-render delay prevention
-            const thumbs = slidesContainer.querySelectorAll('.slide-thumb');
-            if (thumbs[index] && key === 'textData') {
-                thumbs[index].innerText = value ? value.substring(0, 15) + '...' : 'Empty';
-            }
+          song.slides[index][key] = value;
+          saveData();
+          calculateTotalDuration();
+          // Thumb re-render delay prevention
+          const thumbs = slidesContainer.querySelectorAll(".slide-thumb");
+          if (thumbs[index] && key === "textData") {
+            thumbs[index].innerText = value
+              ? value.substring(0, 15) + "..."
+              : "Empty";
+          }
         }
-    }
+      }
 
-    // Remove Slide
-    function removeSlide(index) {
+      // Remove Slide
+      function removeSlide(index) {
         const song = getCurrentSong();
         if (song) {
-            song.slides.splice(index, 1);
-            saveData();
-            renderSlides();
-            calculateTotalDuration();
+          song.slides.splice(index, 1);
+          saveData();
+          renderSlides();
+          calculateTotalDuration();
         }
-    }
+      }
 
-    // Calculate Total Duration
-    function calculateTotalDuration() {
+      // Calculate Total Duration
+      function calculateTotalDuration() {
         const song = getCurrentSong();
         if (!song) return;
-        const total = song.slides.reduce((acc, curr) => acc + (parseInt(curr.duration) || 0), 0);
+        const total = song.slides.reduce(
+          (acc, curr) => acc + (parseInt(curr.duration) || 0),
+          0,
+        );
         totalDurationEl.innerText = `${total}s`;
-    }
+      }
 
-    // Dual Screen / External Presentation Window Feature
-    function openExternalDisplay() {
+      // Dual Screen / External Presentation Window Feature
+      function openExternalDisplay() {
         if (externalWindow && !externalWindow.closed) {
-            externalWindow.focus();
-            return;
+          externalWindow.focus();
+          return;
         }
 
         const extFontSize = currentFontSize * 1.6;
 
-        externalWindow = window.open('', 'ExternalStage', 'width=1024,height=768');
+        externalWindow = window.open(
+          "",
+          "ExternalStage",
+          "width=1024,height=768",
+        );
         externalWindow.document.write(`
             <!DOCTYPE html>
             <html>
@@ -897,92 +1124,93 @@
             </body>
             </html>
         `);
-    }
+      }
 
-    function syncExternalDisplayFont() {
+      function syncExternalDisplayFont() {
         if (externalWindow && !externalWindow.closed) {
-            const extText = externalWindow.document.getElementById('extText');
-            if (extText) {
-                extText.style.fontSize = `${currentFontSize * 1.6}rem`;
-            }
+          const extText = externalWindow.document.getElementById("extText");
+          if (extText) {
+            extText.style.fontSize = `${currentFontSize * 1.6}rem`;
+          }
         }
-    }
+      }
 
-    function syncExternalDisplay(textData) {
+      function syncExternalDisplay(textData) {
         if (externalWindow && !externalWindow.closed) {
-            const extText = externalWindow.document.getElementById('extText');
-            if (extText) {
-                if (textData) {
-                    extText.innerText = textData;
-                    extText.style.display = 'block';
-                } else {
-                    extText.innerText = '';
-                    extText.style.display = 'none';
-                }
+          const extText = externalWindow.document.getElementById("extText");
+          if (extText) {
+            if (textData) {
+              extText.innerText = textData;
+              extText.style.display = "block";
+            } else {
+              extText.innerText = "";
+              extText.style.display = "none";
             }
+          }
         }
-    }
+      }
 
-    // Player Logic
-    function togglePlay() {
+      // Player Logic
+      function togglePlay() {
         const song = getCurrentSong();
         if (!song || song.slides.length === 0) return;
 
         if (isPlaying) {
-            pausePlayer();
+          pausePlayer();
         } else {
-            startPlayer();
+          startPlayer();
         }
-    }
+      }
 
-    function startPlayer() {
+      function startPlayer() {
         const song = getCurrentSong();
         if (currentSlideIndex >= song.slides.length) {
-            currentSlideIndex = 0;
+          currentSlideIndex = 0;
         }
 
         isPlaying = true;
         playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
         playCurrentSlide();
-    }
+      }
 
-    function pausePlayer() {
+      function pausePlayer() {
         isPlaying = false;
         playBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
         clearTimeout(timerInterval);
         clearInterval(slideProgressInterval);
-    }
+      }
 
-    function resetPlayer() {
+      function resetPlayer() {
         pausePlayer();
         currentSlideIndex = 0;
-        stageText.style.display = 'none';
-        stagePlaceholder.style.display = 'block';
-        stageBadge.innerText = 'Ready';
-        progressBar.style.width = '0%';
-        syncExternalDisplay('');
-    }
+        stageText.style.display = "none";
+        stagePlaceholder.style.display = "block";
+        stageBadge.innerText = "Ready";
+        progressBar.style.width = "0%";
+        syncExternalDisplay("");
+      }
 
-    function playCurrentSlide() {
+      function playCurrentSlide() {
         const song = getCurrentSong();
         if (!isPlaying || currentSlideIndex >= song.slides.length) {
-            resetPlayer();
-            return;
+          resetPlayer();
+          return;
         }
 
         const slide = song.slides[currentSlideIndex];
-        
+
         // Show Text
-        if (slide.textData && slide.textData.trim() !== '') {
-            stageText.innerText = slide.textData;
-            stageText.style.display = 'block';
-            stagePlaceholder.style.display = 'none';
-            syncExternalDisplay(slide.textData);
+        if (slide.textData && slide.textData.trim() !== "") {
+          stageText.innerText = slide.textData;
+          stageText.style.display = "block";
+          stagePlaceholder.style.display = "none";
+          syncExternalDisplay(slide.textData);
         } else {
-            stageText.style.display = 'none';
-            stagePlaceholder.style.display = 'block';
-            stagePlaceholder.querySelector('p').innerText = `[${slide.type}] No Text Entered`;
-            syncExternalDisplay('');
+          stageText.style.display = "none";
+          stagePlaceholder.style.display = "block";
+          stagePlaceholder.querySelector("p").innerText =
+            `[${slide.type}] No Text Entered`;
+          syncExternalDisplay("");
         }
 
         stageBadge.innerText = `${slide.type} (${slide.duration}s)`;
@@ -993,26 +1221,25 @@
 
         clearInterval(slideProgressInterval);
         slideProgressInterval = setInterval(() => {
-            const elapsed = Date.now() - startTime;
-            const progress = Math.min((elapsed / durationMs) * 100, 100);
-            progressBar.style.width = `${progress}%`;
+          const elapsed = Date.now() - startTime;
+          const progress = Math.min((elapsed / durationMs) * 100, 100);
+          progressBar.style.width = `${progress}%`;
 
-            if (elapsed >= durationMs) {
-                clearInterval(slideProgressInterval);
-            }
+          if (elapsed >= durationMs) {
+            clearInterval(slideProgressInterval);
+          }
         }, 50);
 
         // Next Slide Timer
         clearTimeout(timerInterval);
         timerInterval = setTimeout(() => {
-            currentSlideIndex++;
-            playCurrentSlide();
+          currentSlideIndex++;
+          playCurrentSlide();
         }, durationMs);
-    }
+      }
 
-    // Run Init
-    init();
-</script>
-
-</body>
+      // Run Init
+      init();
+    </script>
+  </body>
 </html>
