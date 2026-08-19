@@ -477,7 +477,7 @@
             <div class="card" style="flex-direction: row; justify-content: space-between; align-items: center;">
                 <div class="form-group" style="flex: 1; max-width: 300px;">
                     <label>Song Title</label>
-                    <input type="text" id="songTitleInput" class="form-control" onchange="updateSongTitle(this.value)">
+                    <input type="text" id="songTitleInput" class="form-control" oninput="updateSongTitle(this.value)">
                 </div>
                 <button class="btn btn-danger" onclick="deleteCurrentSong()"><i class="fa-solid fa-trash"></i> Delete Song</button>
             </div>
@@ -543,8 +543,12 @@
 </div>
 
 <script>
-    // Data Storage Structure
-    let songs = [
+    // Storage Key Constants
+    const STORAGE_KEY_SONGS = 'lyrics_presenter_songs_v1';
+    const STORAGE_KEY_FONT = 'lyrics_presenter_font_v1';
+
+    // Default Sample Data
+    const defaultSongs = [
         {
             id: 1,
             title: "Sample Song 01",
@@ -562,28 +566,17 @@
                     textData: "මෙය පළමු ගීතයේ Verse 01 කොටසයි\nVerse Lyrics Text Here"
                 }
             ]
-        },
-        {
-            id: 2,
-            title: "Sample Song 02",
-            slides: [
-                {
-                    id: 201,
-                    type: "Intro / Chorus",
-                    duration: 6,
-                    textData: "දෙවන ගීතයේ Chorus කොටස"
-                }
-            ]
         }
     ];
 
-    let currentSongId = 1;
+    let songs = [];
+    let currentSongId = null;
     let isPlaying = false;
     let currentSlideIndex = 0;
     let timerInterval = null;
     let slideProgressInterval = null;
     let externalWindow = null;
-    let currentFontSize = 1.8; // Default text size in rem
+    let currentFontSize = 1.8;
 
     // Element Selectors
     const songListEl = document.getElementById('songList');
@@ -601,14 +594,41 @@
     const totalDurationEl = document.getElementById('totalDuration');
     const fontSizeDisplay = document.getElementById('fontSizeDisplay');
 
+    // Local Storage Helpers
+    function loadSavedData() {
+        try {
+            const savedSongs = localStorage.getItem(STORAGE_KEY_SONGS);
+            songs = savedSongs ? JSON.parse(savedSongs) : defaultSongs;
+
+            const savedFont = localStorage.getItem(STORAGE_KEY_FONT);
+            if (savedFont) {
+                currentFontSize = parseFloat(savedFont);
+                stageText.style.fontSize = `${currentFontSize}rem`;
+                fontSizeDisplay.innerText = `${currentFontSize}rem`;
+            }
+        } catch (e) {
+            console.error("Storage loading failed:", e);
+            songs = defaultSongs;
+        }
+    }
+
+    function saveData() {
+        try {
+            localStorage.setItem(STORAGE_KEY_SONGS, JSON.stringify(songs));
+            localStorage.setItem(STORAGE_KEY_FONT, currentFontSize.toString());
+        } catch (e) {
+            console.error("Storage saving failed:", e);
+        }
+    }
+
     // Initialize App
     function init() {
+        loadSavedData();
         renderSongList();
         if (songs.length > 0) {
             selectSong(songs[0].id);
         }
 
-        // Setup Keyboard Shortcuts
         window.addEventListener('keydown', handleKeyboardShortcuts);
     }
 
@@ -619,6 +639,7 @@
             currentFontSize = newSize;
             stageText.style.fontSize = `${currentFontSize}rem`;
             fontSizeDisplay.innerText = `${currentFontSize}rem`;
+            saveData();
             syncExternalDisplayFont();
         }
     }
@@ -681,6 +702,7 @@
             const temp = songs[index];
             songs[index] = songs[newIndex];
             songs[newIndex] = temp;
+            saveData();
             renderSongList();
         }
     }
@@ -717,6 +739,7 @@
             slides: []
         };
         songs.push(newSong);
+        saveData();
         selectSong(newId);
     }
 
@@ -725,6 +748,7 @@
         const song = getCurrentSong();
         if (song) {
             song.title = val;
+            saveData();
             renderSongList();
         }
     }
@@ -732,6 +756,7 @@
     // Delete Current Song
     function deleteCurrentSong() {
         songs = songs.filter(s => s.id !== currentSongId);
+        saveData();
         currentSongId = songs.length > 0 ? songs[0].id : null;
         if (currentSongId) {
             selectSong(currentSongId);
@@ -762,15 +787,15 @@
                 <div class="slide-details">
                     <div class="form-group">
                         <label>Type (e.g. Verse/Chorus)</label>
-                        <input type="text" class="form-control" value="${slide.type}" onchange="updateSlide(${index}, 'type', this.value)">
+                        <input type="text" class="form-control" value="${slide.type}" oninput="updateSlide(${index}, 'type', this.value)">
                     </div>
                     <div class="form-group">
                         <label>Duration (Sec)</label>
-                        <input type="number" min="1" class="form-control" value="${slide.duration}" onchange="updateSlide(${index}, 'duration', parseInt(this.value) || 1)">
+                        <input type="number" min="1" class="form-control" value="${slide.duration}" oninput="updateSlide(${index}, 'duration', parseInt(this.value) || 1)">
                     </div>
                     <div class="form-group" style="grid-column: span 2;">
                         <label>Lyrics Text (Sinhala/English)</label>
-                        <textarea class="form-control" rows="2" style="resize: vertical;" placeholder="Type or paste lyrics here..." onchange="updateSlide(${index}, 'textData', this.value)">${slide.textData || ''}</textarea>
+                        <textarea class="form-control" rows="2" style="resize: vertical;" placeholder="Type or paste lyrics here..." oninput="updateSlide(${index}, 'textData', this.value)">${slide.textData || ''}</textarea>
                     </div>
                 </div>
                 <button class="btn btn-danger" style="padding: 0.4rem 0.6rem;" onclick="removeSlide(${index})"><i class="fa-solid fa-xmark"></i></button>
@@ -789,6 +814,7 @@
                 duration: 5,
                 textData: ''
             });
+            saveData();
             renderSlides();
             calculateTotalDuration();
         }
@@ -799,8 +825,13 @@
         const song = getCurrentSong();
         if (song && song.slides[index]) {
             song.slides[index][key] = value;
+            saveData();
             calculateTotalDuration();
-            renderSlides();
+            // Thumb re-render delay prevention
+            const thumbs = slidesContainer.querySelectorAll('.slide-thumb');
+            if (thumbs[index] && key === 'textData') {
+                thumbs[index].innerText = value ? value.substring(0, 15) + '...' : 'Empty';
+            }
         }
     }
 
@@ -809,6 +840,7 @@
         const song = getCurrentSong();
         if (song) {
             song.slides.splice(index, 1);
+            saveData();
             renderSlides();
             calculateTotalDuration();
         }
@@ -829,7 +861,7 @@
             return;
         }
 
-        const extFontSize = currentFontSize * 1.6; // Scale font for external window
+        const extFontSize = currentFontSize * 1.6;
 
         externalWindow = window.open('', 'ExternalStage', 'width=1024,height=768');
         externalWindow.document.write(`
